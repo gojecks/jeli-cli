@@ -15,6 +15,10 @@ module.exports = async(foldersConfig, callback) => {
         ignoreInitial: true
     });
 
+    // sourceRoot can be nested (projects/admin), so match the whole prefix
+    const roots = foldersConfig.root.map(root => path.normalize(root + path.sep));
+    const isInRoot = file => roots.some(root => (file + path.sep).startsWith(root));
+
     let timer = null; // property to hold our timer
     const setTimer = (event, path) => {
         if (timer) clearTimeout(timer);
@@ -27,7 +31,7 @@ module.exports = async(foldersConfig, callback) => {
 
     // watcher.add()
     watcher.on('all', (event, path) => {
-        if (foldersConfig.root.includes(path.split('/')[0])) {
+        if (isInRoot(path)) {
             return callback(path, event);
         }
 
