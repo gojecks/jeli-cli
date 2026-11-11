@@ -136,8 +136,8 @@ class CoreCompiler {
                 return true;
             }
 
-            // compiled on its own a new file has no lazy-module context and lands in the main bundle
-            if (isAdd && ext === '.js' && !componentsResolver.getFile(filePath)) {
+            // a .js outside the graph (new file, spec) compiles via its importers, or not at all
+            if (ext === '.js' && !componentsResolver.getFile(filePath)) {
                 for (const importer of findImporters(indexObject, filePath)) {
                     const importerChanges = { filePath: importer, ext: '.js', isStyles: false };
                     await singleCompiler(componentsResolver, importerChanges);

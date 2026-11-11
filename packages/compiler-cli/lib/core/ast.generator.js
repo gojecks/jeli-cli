@@ -158,7 +158,7 @@ exports.generateAstSource = (source, currentProcess, isEntry, buildOptions = {ec
             default:
                 sourceOutlet.scripts.push(expression);
                 if (helper.is(ASTDeclarations.VARIABLE, expression.type)) {
-                    expression.declarations.map(decl => pushDeclarations(decl.id.name, 'vars'));
+                    expression.declarations.forEach(decl => patternNames(decl.id).forEach(name => pushDeclarations(name, 'vars')));
                 } else if (helper.is(ASTDeclarations.FUNCTION, expression.type)) {
                     pushDeclarations(expression.id.name, 'fns');
                 }
@@ -179,6 +179,18 @@ exports.generateAstSource = (source, currentProcess, isEntry, buildOptions = {ec
         }
 
         currentProcess.declarations[type].push(name);
+    }
+
+    function patternNames(node) {
+        if (!node) return [];
+        switch (node.type) {
+            case 'Identifier': return [node.name];
+            case 'ObjectPattern': return node.properties.flatMap(prop => patternNames(prop.value || prop.argument));
+            case 'ArrayPattern': return node.elements.flatMap(patternNames);
+            case 'RestElement': return patternNames(node.argument);
+            case 'AssignmentPattern': return patternNames(node.left);
+            default: return [];
+        }
     }
 
     function checkForBootStrapModule(expression){
