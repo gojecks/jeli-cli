@@ -9,8 +9,11 @@ module.exports = async(foldersConfig, callback) => {
     // (often a sibling's dist/) are always watched
     const ownNoise = /(^|[\/\\])(node_modules|dist|coverage|playwright-report|test-results)([\/\\]|$)/;
     const isAliased = p => foldersConfig.resolveAliasPaths.some(alias => p === alias || p.startsWith(alias + path.sep));
+    // files the app pulls in with require() (e.g. .api/api.json) - watched even under a dot folder or outside sourceRoot
+    let requiredFiles = new Set();
+    const isRequired = p => requiredFiles.has(path.resolve(p));
     const watcher = chokidar.watch(watchPaths, {
-        ignored: p => /(^|[\/\\])\../.test(p) || (!isAliased(path.resolve(p)) && ownNoise.test(p)),
+        ignored: p => !isRequired(p) && (/(^|[\/\\])\../.test(p) || (!isAliased(path.resolve(p)) && ownNoise.test(p))),
         persistent: true,
         ignoreInitial: true
     });
@@ -31,6 +34,10 @@ module.exports = async(foldersConfig, callback) => {
 
     // watcher.add()
     watcher.on('all', (event, path) => {
+        if (isRequired(path) && ['add', 'change'].includes(event)) {
+            return callback(path, event);
+        }
+
         if (isInRoot(path)) {
             return callback(path, event);
         }
@@ -55,4 +62,15 @@ module.exports = async(foldersConfig, callback) => {
             setTimer(event, path);
         }
     });
+
+    // called after every build: starts watching files that a build newly required
+    const refreshRequired = () => {
+        const next = new Set((foldersConfig.requiredFiles ? foldersConfig.requiredFiles() : []).map(file => path.resolve(file)));
+        const added = [...next].filter(file => !requiredFiles.has(file));
+        requiredFiles = next;
+        if (added.length) watcher.add(added);
+    };
+    refreshRequired();
+
+    return { refreshRequired, close: () => watcher.close() };
 };

@@ -183,6 +183,8 @@ exports.serve = async function (entry, options) {
                 server.pushEvent('error');
             } finally {
                 pending = false;
+                // a rebuild can add a require()d file (or drop one): keep the watcher's list in step
+                if (watcher) watcher.refreshRequired();
                 // replay the most recent change that arrived during the build
                 if (queuedArgs) {
                     runBuild(...queuedArgs);
@@ -190,7 +192,9 @@ exports.serve = async function (entry, options) {
             }
         };
 
-        await watchFn({ root: [projectSchema.sourceRoot], resolveAliasPaths }, (filePath, event, isExternalModule) => {
+        let watcher = null;
+        const requiredFiles = () => (typeof jeliCompiler.requiredFiles === 'function' ? jeliCompiler.requiredFiles() : []);
+        watcher = await watchFn({ root: [projectSchema.sourceRoot], resolveAliasPaths, requiredFiles }, (filePath, event, isExternalModule) => {
             if (pending) {
                 queuedArgs = [filePath, event, isExternalModule];
                 return;

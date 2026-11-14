@@ -66,6 +66,16 @@ class CoreCompiler {
      * @param {*} isExternalModule 
      * @returns 
      */
+    // files pulled in with require('x.json') (e.g. .api/api.json): output entries of type 'require', see extractRequired()
+    static requiredFiles() {
+        const compilerObject = session.get();
+        const indexObject = compilerObject && Object.values(compilerObject)[0];
+        if (!indexObject || !indexObject.output) return [];
+        return [...new Set(Object.values(indexObject.output.modules || {})
+            .filter(entry => entry && entry.type === 'require')
+            .map(entry => path.resolve(entry.path)))];
+    }
+
     static async buildByFileChanges(filePath, eventType, isExternalModule) {
         const { saveApplicationView } = require('./core/output');
         const compilerObject = session.get();
@@ -75,6 +85,14 @@ class CoreCompiler {
         const isAssetsChanges = getAssetItem(filePath, indexObject.options.output.copy);
         // 'add' is compiled like 'change', but a new .js file goes through its importers (see compileFileChanges)
         const isCompilableChange = helper.is(eventType, 'change') || helper.is(eventType, 'add');
+        // a required file is read once, by extractRequired() while its importer compiles: recompile each importer
+        const importers = [...new Set(Object.values(indexObject.output.modules || {})
+            .filter(entry => entry && entry.type === 'require' && path.resolve(entry.path) === path.resolve(filePath))
+            .map(entry => entry.within))];
+        if (importers.length && isCompilableChange) {
+            for (const importer of importers) await CoreCompiler.buildByFileChanges(importer, 'change');
+            return true;
+        }
         if (isExternalModule || (isCompilableChange && !isAssetsChanges)) {
             helper.console.clear(`\nre-compiling ${helper.colors.green(filePath)}...\n`);
             // index.html file changes

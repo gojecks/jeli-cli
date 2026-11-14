@@ -71,6 +71,21 @@ describe('watch mode: new files imported by a lazy module', () => {
         expect(bundlesWith("__required.r(exports, 'Helper', Helper)")).toEqual(['main.js']);
     });
 
+    it('rebuilds when a required JSON file outside sourceRoot changes', async () => {
+        fs.mkdirSync('.api', { recursive: true });
+        fs.writeFileSync('.api/routes.json', JSON.stringify([{ URL: '/old-route' }]));
+        fs.writeFileSync('src/root.element.js', "const routes = require('../.api/routes.json');\n" +
+            "Element({ selector: 'app-root', template: '<p>root</p>' })\nexport class RootElement { constructor() { this.routes = routes; } }\n");
+        await compiler.buildByFileChanges('src/root.element.js', 'change');
+        expect(bundlesWith('/old-route')).toEqual(['main.js']);
+        expect(compiler.requiredFiles()).toEqual([path.resolve('.api/routes.json')]);
+
+        fs.writeFileSync('.api/routes.json', JSON.stringify([{ URL: '/new-route' }]));
+        await compiler.buildByFileChanges('.api/routes.json', 'change');
+        expect(bundlesWith('/new-route')).toEqual(['main.js']);
+        expect(bundlesWith('/old-route')).toEqual([]);
+    });
+
     it('does not bundle a new file nothing imports', async () => {
         fs.writeFileSync('src/lazy/orphan.js', 'export function orphan() { return 3; }\n');
         await compiler.buildByFileChanges('src/lazy/orphan.js', 'add');
