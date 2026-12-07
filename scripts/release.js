@@ -12,7 +12,8 @@ async function runTask() {
         ['add', '-A'],
         ['commit', '-m', `release: v${taskRunner.targetVersion}`]
     ]);
-    await taskRunner.publishTask('Publishing Packages...', taskRunner.targetVersion);
+    // the tag push publishes from GitHub Actions; --publish is for a package's first publish
+    if (process.argv.includes('--publish')) await taskRunner.publishTask('Publishing Packages...', taskRunner.targetVersion);
     await taskRunner.gitPushTask('Push to git..', [
         ['tag', `v${taskRunner.targetVersion}`],
         ['push', 'origin', `refs/tags/v${taskRunner.targetVersion}`],

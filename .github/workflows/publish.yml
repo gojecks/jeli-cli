@@ -1,0 +1,44 @@
+name: Publish to npm
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing + provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Use an npm that supports trusted publishing
+        run: npm install -g npm@latest
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Test
+        run: npm test
+
+      - name: Publish packages
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          case "$VERSION" in
+            *alpha*) TAG=alpha ;; *beta*) TAG=beta ;; *rc*) TAG=rc ;; *-*) TAG=next ;; *) TAG=latest ;;
+          esac
+          for dir in packages/*/; do
+            name=$(node -p "require('./${dir}package.json').name")
+            ver=$(node -p "require('./${dir}package.json').version")
+            if [ "$(node -p "!!require('./${dir}package.json').private")" = true ]; then continue; fi
+            if [ "$ver" != "$VERSION" ]; then echo "::error::$name is $ver but the tag is $GITHUB_REF_NAME"; exit 1; fi
+            if npm view "$name@$ver" version >/dev/null 2>&1; then echo "$name@$ver is already published, skipping"; continue; fi
+            (cd "$dir" && npm publish --access public --provenance --tag "$TAG")
+          done
