@@ -5,6 +5,7 @@ const { projectPrompt } = require('./prompt');
 const { getPackageManagerList, install} = require('../utils/packageManager');
 const { isJeliProject, getJeliJson, gitInit, removeDir } = require('./utils');
 const GeneratorInstance = require('../generator/instance');
+const { getLatestVersion } = require('../utils/npmRegistry');
 
 const projectNameValidation = name => {
     const validatorResult = validateProjectName(name);
@@ -65,6 +66,8 @@ async function create(projectName, options) {
     const projectData = await projectPrompt(isJeliProjectWorkSpace, name, targetDir, isProjectExists, availablePkgMgr.Binaries);
     if ((!isJeliProjectWorkSpace || (isJeliProjectWorkSpace && projectData.dirOption == 2) && blankWorkSpace)) {
         projectData.cliversion = require('../../package.json').version;
+        // @jeli/core is released from jeli-js, so its newest version can differ from the cli's
+        projectData.coreversion = await getLatestVersion('@jeli/core').then(v => `^${v}`, () => 'latest');
         await GeneratorInstance.createProject(projectData);
         await install(projectData.packagemanager, projectData.targetDir);
         await gitInit(projectData);

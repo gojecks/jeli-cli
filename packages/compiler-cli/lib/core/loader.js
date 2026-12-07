@@ -2,7 +2,6 @@ const path = require('path');
 const helper = require('@jeli/cli/lib/utils');
 const spinner = require('@jeli/cli/lib/utils/spinner');
 const fs = require('fs-extra');
-const glob = require('glob');
 const NotFoundException = require('../Exceptions/notfound');
 const REQUIRED_ID = 'ϕrequired';
 const supportedFiles = ['.js', '.jli'];
@@ -78,10 +77,8 @@ class Loader {
      * @param {*} files 
      * @param {*} compilerObject 
      */
-    static async getGlobFiles(filePath){
-        const index = filePath.indexOf('*');
-        const cwd = filePath.substring(0, index);
-        const files = glob.sync(filePath);
+    static getGlobFiles(filePath){
+        return require('fs').globSync(filePath);
     };
 
     /**

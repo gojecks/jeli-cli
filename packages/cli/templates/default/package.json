@@ -14,7 +14,7 @@
     "license": "[LICENSE]",
     "dependencies": {
         "@jeli/cli": "[CLIVERSION]",
-        "@jeli/core": "[CLIVERSION]"
+        "@jeli/core": "[COREVERSION]"
     },
     "devDependencies": {
         "@jeli/dev-cli": "[CLIVERSION]",

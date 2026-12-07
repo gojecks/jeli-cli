@@ -1,6 +1,7 @@
 const fs = require('fs-extra');
 const path = require('path');
 const jeliUtils = require('../utils/index');
+const { getLatestVersion } = require('../utils/npmRegistry');
 const execaAsync = import('execa');
 
 exports.isDirExists = dir => fs.existsSync(dir);
@@ -106,7 +107,7 @@ exports.updatePackageJSON = async (projectData) => {
     }
 
     if (projectData.router) {
-        json.dependencies["@jeli/router"] = projectData.cliversion || 'latest';
+        json.dependencies["@jeli/router"] = await getLatestVersion('@jeli/router').then(v => `^${v}`, () => 'latest');
     }
 
     json.name = projectData.name;

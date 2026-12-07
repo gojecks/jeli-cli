@@ -1,5 +1,4 @@
 const fs = require('fs-extra');
-const glob = require('glob');
 const { generateAstSource } = require('./ast.generator');
 const OutPutObject = require('./compiler.output');
 const path = require('path');
@@ -26,10 +25,7 @@ const generateOutPutFileName = (fileName, filePath, entryFile) => {
 };
 
 exports.expandFilePath = (entryFile, sourceRoot) => {
-    return glob.sync(entryFile, {
-        cwd: sourceRoot,
-        filter: 'isFile'
-    });
+    return require('fs').globSync(entryFile, { cwd: sourceRoot });
 }
 
 /**

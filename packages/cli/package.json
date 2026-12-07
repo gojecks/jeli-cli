@@ -55,6 +55,6 @@
     "jeli": "bin/jeli.js"
   },
   "engines": {
-    "node": ">=8.9"
+    "node": ">=24"
   }
 }

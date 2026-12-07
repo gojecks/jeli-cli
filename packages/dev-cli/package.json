@@ -33,10 +33,12 @@
     "opener": "^1.5.2",
     "portfinder": "^1.0.32",
     "secure-compare": "3.0.1",
-    "ws": "^8.18.0"
+    "ws": "^8.18.0",
+    "fs-extra": "~2.0.0"
   },
   "peerDependencies": {
-    "@jest/globals": "*"
+    "@jest/globals": "*",
+    "@jeli/cli": "*"
   },
   "peerDependenciesMeta": {
     "@jest/globals": {
@@ -50,5 +52,8 @@
   "bugs": {
     "url": "https://github.com/gojecks/jeli-cli/issues"
   },
-  "homepage": "https://github.com/gojecks/jeli-cli#readme"
+  "homepage": "https://github.com/gojecks/jeli-cli#readme",
+  "engines": {
+    "node": ">=24"
+  }
 }

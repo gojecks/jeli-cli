@@ -2,7 +2,6 @@ const semver = require('semver')
 const fs = require('fs');
 const path = require('path')
 const argvs = require('minimist')(process.argv.slice(2))
-const request = require('request-promise-native');
 const readline = require('readline');
 const jeliUtils = require('./');
 const inquirerAsync = import('inquirer');
@@ -259,7 +258,9 @@ module.exports = class ReleaseTaskRunner {
         }
         let res
         try {
-            res = await request(`http://registry.npmjs.org/${pkg}/latest`, { json: true })
+            const response = await fetch(`https://registry.npmjs.org/${pkg}/latest`)
+            if (!response.ok) return
+            res = await response.json()
         } catch (e) {
             return
         }
